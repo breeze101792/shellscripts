@@ -14,30 +14,21 @@ export VAR_SCRIPT_NAME="$(basename ${BASH_SOURCE[0]%=.})"
 export VAR_CPU_CNT=$(nproc --all)
 export VAR_TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 
-if test -n "${HS_ENV_AI_SERVICE_URL}"; then
-    export VAR_SERVER_URL="${HS_ENV_AI_SERVICE_URL}"
-else
-    export VAR_SERVER_URL="http://localhost:11434"
+if test -z "${VAR_SERVER_URL}"; then
+    export VAR_SERVER_URL=""
 fi
-if test -n "${HS_ENV_AI_MODEL}" && ollama list | cut -d ' ' -f 1 | grep "${HS_ENV_AI_MODEL}" >/dev/null 2>&1; then
-    export VAR_DEFAULT_MODEL="${HS_ENV_AI_MODEL}"
-# don't use cloud modle by default
-# elif ollama list | cut -d ' ' -f 1 | grep "deepseek-v4-pro:cloud" >/dev/null 2>&1; then
-#     export VAR_DEFAULT_MODEL="deepseek-v4-pro:cloud"
-# elif ollama list | cut -d ' ' -f 1 | grep "minimax-m3:cloud" >/dev/null 2>&1; then
-#     export VAR_DEFAULT_MODEL="minimax-m3:cloud"
-elif ollama list | cut -d ' ' -f 1 | grep "gemma4:e4b" >/dev/null 2>&1; then
-    export VAR_DEFAULT_MODEL="gemma4:e4b"
-elif ollama list | cut -d ' ' -f 1 | grep "gemma4:e2b" >/dev/null 2>&1; then
-    export VAR_DEFAULT_MODEL="gemma4:e2b"
-else
+
+if test -z "${VAR_DEFAULT_MODEL}"; then
     export VAR_DEFAULT_MODEL=""
 fi
-export VAR_API_KEY=""
+
+if test -z "${VAR_API_KEY}"; then
+    export VAR_API_KEY=""
+fi
 
 export VAR_DEFAULT_PROMPT="It's an simple anwser system."
-# google/ollama/ort
-test -z "${VAR_PROVIDER}" && export VAR_PROVIDER='ollama'
+# google/ollama/default
+test -z "${VAR_PROVIDER}" && export VAR_PROVIDER='default'
 
 ###########################################################
 ## Options
@@ -80,15 +71,17 @@ fHelp()
 {
     echo "${VAR_SCRIPT_NAME}"
     echo "[Example]"
-    printf "    %s\n" "run test: .sh -a"
+    printf "    %s\n" "run test: ${VAR_SCRIPT_NAME} -t"
+    printf "    %s\n" "ask question: ${VAR_SCRIPT_NAME} -q \"Your question here\""
     echo "[Options]"
     printf "    %- 16s\t%s\n " " -s|--server-url " " Specify server url"
-    printf "    %- 16s\t%s\n " " -p|--promote    " " Specify system promte"
-    printf "    %- 16s\t%s\n " " -f|--file       " " File mode, file to attach"
-    printf "    %- 16s\t%s\n " " -g|--git-commit " " Git comimt mode."
+    printf "    %- 16s\t%s\n " " -p|--promote    " " Specify system prompt"
     printf "    %- 16s\t%s\n " " -m|--model      " " Specify model to use (Default: ${VAR_DEFAULT_MODEL})"
+    printf "    %- 16s\t%s\n " " -P|--provider  " " Specify AI provider (default/google/ollama, Default: ${VAR_PROVIDER})"
+    printf "    %- 16s\t%s\n " " -f|--file       " " File mode, file to attach"
     printf "    %- 16s\t%s\n " " -q|--question   " " Question to ask."
-    printf "    %- 16s\t%s\n " " --provider      " " Specify AI provider (google/ollama/ort, Default: ${VAR_PROVIDER})"
+    printf "    %- 16s\t%s\n " " -g|--git-commit " " Git commit mode."
+    printf "    %- 16s\t%s\n " " -t|--test       " " Test mode, send a simple test request"
     printf "    %- 16s\t%s\n " " -v|--verbose    " " Print in verbose mode"
     printf "    %- 16s\t%s\n " " -h|--help       " " Print helping"
     echo "[Actions]"
@@ -312,11 +305,8 @@ function ai_file() {
 
 function ask_openai()
 {
-    # local model="gemini-2.5-pro-exp-03-25"
-    # local service_url="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-    # local api_key="${GEMINI_API_KEY}"
-    local model="$VAR_DEFAULT_MODEL"
-    local service_url="$VAR_SERVER_URL"
+    local model="${VAR_DEFAULT_MODEL}"
+    local service_url="${VAR_SERVER_URL}"
     local api_key="${VAR_API_KEY}"
 
     local prompt="$1"
@@ -328,10 +318,9 @@ function ask_openai()
     if [ ${OPTION_VERBOSE} = y ]
     then
         echo "${model}@${service_url}: ${prompt}=>${question}"
-    fi
-    if test -z "${api_key}"; then
-        echo "API KEY not found."
-        return 1
+        if test -z "${api_key}"; then
+            echo "No API KEY specify."
+        fi
     fi
 
     response=$(curl -s "${service_url}" \
@@ -354,64 +343,100 @@ function ask_openai()
     echo "Answser: $answer"
 }
 
-function ask_ollama() {
-    local model=${VAR_DEFAULT_MODEL}
-    # it must be: http://localhost:11434/api/chat
-    local service_url="${VAR_SERVER_URL}/api/chat"
-    local prompt=$1
-    local question=$2
-
-    prompt=$(echo "$prompt" | jq -Rs .)
-    question=$(echo "$question" | jq -Rs .)
-
-    if [ ${OPTION_VERBOSE} = y ]
-    then
-        echo "${model}@${service_url}: ${prompt}=>${question}"
-    fi
-
-
-    response=$(curl -s ${service_url} -H "Content-Type: application/json" -d "{
-    \"model\": \"${model}\",
-    \"messages\": [
-    {\"role\": \"system\", \"content\": ${prompt}},
-    {\"role\": \"user\", \"content\": ${question}}
-    ],
-    \"stream\": false
-    }")
-
-    # Show, result.
-    if [ ${OPTION_VERBOSE} = y ]
-    then
-        printf "Respone: %s\n" "${response}" >&2
-    fi
-    answer=$(echo $response | jq -r '.message.content')
-    echo "Answser: $answer"
-}
+# function ask_ollama() {
+#     local model=${VAR_DEFAULT_MODEL}
+#     # it must be: http://localhost:11434/api/chat
+#     local service_url="${VAR_SERVER_URL}/api/chat"
+#     local prompt=$1
+#     local question=$2
+#
+#     prompt=$(echo "$prompt" | jq -Rs .)
+#     question=$(echo "$question" | jq -Rs .)
+#
+#     if [ ${OPTION_VERBOSE} = y ]
+#     then
+#         echo "${model}@${service_url}: ${prompt}=>${question}"
+#     fi
+#
+#
+#     response=$(curl -s ${service_url} -H "Content-Type: application/json" -d "{
+#     \"model\": \"${model}\",
+#     \"messages\": [
+#     {\"role\": \"system\", \"content\": ${prompt}},
+#     {\"role\": \"user\", \"content\": ${question}}
+#     ],
+#     \"stream\": false
+#     }")
+#
+#     # Show, result.
+#     if [ ${OPTION_VERBOSE} = y ]
+#     then
+#         printf "Respone: %s\n" "${response}" >&2
+#     fi
+#     answer=$(echo $response | jq -r '.message.content')
+#     echo "Answser: $answer"
+# }
 function ask_llm() {
-    # printf "Prompt: ${1}"
-    # printf "Question: ${2}"
-    #
-    if [ "${VAR_PROVIDER}" = "ollama" ]
+    if [ ${OPTION_VERBOSE} = y ]
     then
-        ask_ollama "$1" "$2"
+        echo "Prompt: ${1}"
+        echo "Question: ${2}"
+    fi
+    
+    if [ "${VAR_PROVIDER}" = "default" ]
+    then
+        ## Fill vars
+        if test -z "${VAR_SERVER_URL}"; then
+            if test -n "${HS_ENV_AI_SERVICE_URL}"; then
+                VAR_SERVER_URL="${HS_ENV_AI_SERVICE_URL}/v1/chat/completions"
+            else
+                VAR_SERVER_URL="http://localhost:11434/v1/chat/completions"
+            fi
+        fi
+
+        if test -z "${VAR_DEFAULT_MODEL}"; then
+            if test -n "${HS_ENV_AI_MODEL}"; then
+                VAR_DEFAULT_MODEL="${HS_ENV_AI_MODEL}"
+            else
+                VAR_DEFAULT_MODEL="gemma4:e4b"
+            fi
+        fi
+
+        if test -z "${VAR_API_KEY}"; then
+            if test -n "${HS_ENV_AI_KEY}"; then
+                VAR_API_KEY="${HS_ENV_AI_KEY}"
+            else
+                VAR_API_KEY="None"
+            fi
+        fi
+
+        ## Checking
+        if test -z "${VAR_SERVER_URL}" || test -z "${VAR_DEFAULT_MODEL}"; then
+            echo "Please specify URL(${VAR_SERVER_URL}) or Modle(${VAR_DEFAULT_MODEL})"
+            return 1
+        fi
+
+    elif [ "${VAR_PROVIDER}" = "ollama" ]
+    then
+        VAR_SERVER_URL="http://localhost:11434"
+        VAR_DEFAULT_MODEL="qwen3:30b-a3b-instruct-2507-q4_K_M"
+        # ask_ollama "$1" "$2"
     elif [ "${VAR_PROVIDER}" = "google" ];then
         VAR_SERVER_URL="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-        # switch back to flash, it's too slow on pro modle.
-        # VAR_DEFAULT_MODEL="gemini-2.5-flash-preview-05-20"
-        VAR_DEFAULT_MODEL="gemini-2.5-flash"
-        # VAR_DEFAULT_MODEL="gemini-2.5-pro"
-        # VAR_DEFAULT_MODEL="gemini-3-pro-preview"
+        VAR_DEFAULT_MODEL="gemini-3.5-flash"
         VAR_API_KEY="${GEMINI_API_KEY}"
-        ask_openai "$1" "$2"
-    elif [ "${VAR_PROVIDER}" = "ort" ];then
-        VAR_SERVER_URL="https://openrouter.ai/api/v1/chat/completions"
-        VAR_DEFAULT_MODEL="tngtech/deepseek-r1t2-chimera:free"
-        VAR_API_KEY="${OPENROUTER_API_KEY}"
-        ask_openai "$1" "$2"
     else
         echo "Unknow provider ${VAR_PROVIDER}"
         return 1
     fi
+
+    if test -z "${VAR_DEFAULT_MODEL}"; then
+        echo "Model not specify or not found. Model: ${VAR_DEFAULT_MODEL}"
+    elif test -z "${VAR_SERVER_URL}"; then
+        echo "Url not specify or not found. Url: ${VAR_SERVER_URL}"
+    fi
+
+    ask_openai "$1" "$2"
 }
 ## Main Functions
 ###########################################################
@@ -453,6 +478,9 @@ function fMain()
             -q|--question)
                 var_action="question"
                 ;;
+            -t|--test)
+                var_action="test"
+                ;;
             -P|--provider)
                 VAR_PROVIDER="$2"
                 shift 1
@@ -480,9 +508,6 @@ function fMain()
         # echo SERVER:${VAR_SERVER_URL}
         fInfo; fErrControl ${FUNCNAME[0]} ${LINENO}
     fi
-    if test -z "${VAR_DEFAULT_MODEL}"; then
-        echo "Model not specify or not found. Model: ${VAR_DEFAULT_MODEL}"
-    fi
 
     if [ "${var_action}" = "question" ]
     then
@@ -493,6 +518,8 @@ function fMain()
         ai_file "${var_file_path}" "${var_question}"
     elif [ "${var_action}" = "review" ]; then
         ai_code_review
+    elif [ "${var_action}" = "test" ]; then
+        ask_llm "${var_promote}" "Hell, who are you."
     fi
 }
 
