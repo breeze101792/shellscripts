@@ -8,3 +8,30 @@ Host example
     ConnectTimeout 2
     ConnectionAttempts 5
 
+Host example.lowbw
+    HostName your.host
+    User you
+
+    # reuse one connection: skips the ~1-10KB handshake per command
+    ControlMaster auto
+    ControlPath ~/.ssh/cm-%r@%h:%p
+    ControlPersist 10m
+
+    # auth in one round trip, no password/kbd-interactive offers
+    PreferredAuthentications publickey
+
+    # fewer bytes on the wire
+    Ciphers aes128-gcm@openssh.com,chacha20-poly1305@openssh.com
+    KexAlgorithms curve25519-sha256
+    Compression yes
+    IPQoS none
+
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+    TCPKeepAlive yes
+    ConnectTimeout 10
+
+    ForwardAgent no
+    ForwardX11 no
+    GSSAPIAuthentication no
+    LogLevel QUIET
