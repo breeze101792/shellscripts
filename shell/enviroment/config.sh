@@ -31,6 +31,7 @@ test -z "${HS_ENV_MAIL}" && export HS_ENV_MAIL=""
 # Service env
 test -z "${HS_ENV_AI_SERVICE_URL}" && export HS_ENV_AI_SERVICE_URL="http://localhost:11434"
 test -z "${HS_ENV_AI_MODEL}" && export HS_ENV_AI_MODEL="gemma4:e4b"
+test -z "${HS_ENV_AI_KEY}" && export HS_ENV_AI_KEY=""
 
 ########################################################
 ########################################################
