@@ -2,6 +2,9 @@
 hs_print "Source Lite(lt) project"
 function ltactivate()
 {
+    local def_lite_name="hslite"
+    local def_lite_parent_path="${HOME}"
+
     local var_shell='bash'
 
     local env_term=xterm-256color
@@ -68,6 +71,7 @@ function ltactivate()
 function ltsync()
 {
     local def_lite_name="hslite"
+    local def_lite_parent_path="${HOME}"
     local var_remote_host=""
     local var_remote_path=""
 
@@ -75,8 +79,8 @@ function ltsync()
     local var_src_lite_path="${HS_PATH_LIB}/../${def_lite_name}"
 
     ## Check path
-    if test -d ~/tools/${def_lite_name}; then
-        var_src_lite_path="$(realpath ~/tools/${def_lite_name})"
+    if test -d ${def_lite_parent_path}/${def_lite_name}; then
+        var_src_lite_path="$(realpath ${def_lite_parent_path}/${def_lite_name})"
         echo "Found exist path. Default set src path to ${var_src_lite_path}"
     fi
 
@@ -123,7 +127,7 @@ function ltsync()
         shift 1
     done
     if test -n "${var_remote_host}" && test -z "${var_remote_path}"; then
-        var_remote_path="~/tools"
+        var_remote_path="${def_lite_parent_path}/${def_lite_name}"
     fi
 
     echo "## INFO"
@@ -144,24 +148,25 @@ function ltsync()
 function ltbuild()
 {
     local def_lite_name="hslite"
-    local var_build_path="${HS_PATH_LIB}/../${def_lite_name}"
-    local var_script_path="${var_build_path}/scripts"
-    local var_configs_path="${var_build_path}/configs"
-    local var_binary_path="${var_build_path}/bin"
+    local def_lite_parent_path="${HOME}"
+    local var_build_path="${def_lite_parent_path}/${def_lite_name}"
+    
+    # Path will update latter.
+    local var_script_path=""
+    local var_configs_path=""
+    local var_binary_path=""
     local var_init_script=""
 
     local var_script_list=()
     local var_config_list=()
     local var_binary_list=()
 
-    ## Check path
-    if test -d ~/tools/${def_lite_name}; then
-        var_build_path="$(realpath ~/tools/${def_lite_name})"
-        echo "Found exist path. Default set path to ${var_build_path}"
-    fi
-
     ## Scripts files
     var_script_list+=("${HS_PATH_LIB}/tools/hslite/hslite.sh")
+    # add work lite if exist.
+    if test -f "${HS_PATH_WORK}/hslwork.sh"; then
+        var_script_list+=("${HS_PATH_WORK}/hslwork.sh")
+    fi
 
     ## configs files
     var_config_list+=("${HS_PATH_LIB}/configs/zellij/config_legacy.kdl")
@@ -224,6 +229,7 @@ function ltbuild()
         esac
         shift 1
     done
+    echo "Build: ${var_build_path}"
 
     # Update path
     var_script_path="${var_build_path}/scripts"

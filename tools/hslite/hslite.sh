@@ -7,12 +7,19 @@
 # could add the following line to automatically source shrc.
 # export ENV="$HOME/.shrc"
 
-if false; then
+if false && test -z "${HSL_FLAG_INITED}"; then
     # Please export things like the follings
     # FIXME, "~" may not suitable for all system. use absolute path instead.
+
+    # Zsh
     export HSL_SHELL=zsh
-    # export HSL_ROOT_PATH="~/tools/hslite"
-    export HSL_ROOT_PATH="/home/$(whoami)/tools/hslite"
+    export HSL_ROOT_PATH="/home/$(whoami)/hslite"
+    export HSL_LOCAL_VAR="${HSL_ROOT_PATH}/.var"
+    source "${HSL_ROOT_PATH}/scripts/hslite.sh"
+
+    # Bash
+    export HSL_SHELL=bash
+    export HSL_ROOT_PATH="/home/$(whoami)/hslite"
     export HSL_LOCAL_VAR="${HSL_ROOT_PATH}/.var"
     source "${HSL_ROOT_PATH}/scripts/hslite.sh"
 fi
@@ -33,10 +40,8 @@ fi
 [ -z ${HOME} ] && export HOME=/
 
 # Root path
+[ -z ${HSL_ROOT_PATH} ] && test -d ${HOME}/hslite && export HSL_ROOT_PATH="${HOME}/hslite"
 [ -z ${HSL_ROOT_PATH} ] && test -d ${HOME}/tools/hslite && export HSL_ROOT_PATH="${HOME}/tools/hslite"
-[ -z ${HSL_ROOT_PATH} ] && test -f ${HOME}/tools/hslite.sh && export HSL_ROOT_PATH="${HOME}/tools"
-[ -z ${HSL_ROOT_PATH} ] && test -f ${HOME}/tools/scripts/hslite.sh && export HSL_ROOT_PATH="${HOME}/tools"
-[ -z ${HSL_ROOT_PATH} ] && test -d ${HOME} && export HSL_ROOT_PATH="${HOME}"
 
 # Congis path
 [ -z ${HSL_CONFIG_PATH} ] && test -d ${HSL_ROOT_PATH}/configs && export HSL_CONFIG_PATH="${HSL_ROOT_PATH}/configs"
@@ -140,12 +145,18 @@ fi
 # Local script
 if test -n "${HSL_ROOT_PATH}"
 then
-    if test -f "${HSL_ROOT_PATH}/hsllocal.sh"
+    if test -f "${HSL_ROOT_PATH}/scripts/hsllocal.sh"
     then
-        source ${HSL_ROOT_PATH}/hsllocal.sh
-        #     echo "Local script ${HSL_ROOT_PATH}/hsllocal.sh"
-        # else
-        #     echo "Local script not found. ${HSL_ROOT_PATH}/hsllocal.sh"
+        source ${HSL_ROOT_PATH}/scripts/hsllocal.sh
+    fi
+fi
+
+# Lite work
+if test -n "${HSL_ROOT_PATH}"
+then
+    if test -f "${HSL_ROOT_PATH}/scripts/hslwork.sh"
+    then
+        source ${HSL_ROOT_PATH}/scripts/hslwork.sh
     fi
 fi
 
@@ -155,9 +166,6 @@ then
     if test -f "${HSL_WORK_PATH}/work.sh"
     then
         source ${HSL_WORK_PATH}/work.sh
-        #     echo "Work script ${HSL_WORK_PATH}/work.sh"
-        # else
-        #     echo "Work script not found. ${HSL_WORK_PATH}/work.sh"
     fi
 fi
 

@@ -56,6 +56,12 @@ then
     source "${HS_PATH_WORK}/$(hostname -s)"
 fi
 
+## source lite work
+if test -f "${HS_PATH_WORK}/hslwork.sh"
+then
+    source "${HS_PATH_WORK}/hslwork.sh"
+fi
+
 ################################################################################
 ## source tools
 ################################################################################

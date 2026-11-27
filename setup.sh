@@ -83,6 +83,30 @@ function setup_shell()
         echo 'HS Already install'
     fi
 }
+setup_work()
+{
+    local templ_work="${HS_SCRIPT_PATH}/tools/template/template_work.sh"
+    if test -z ${HS_PATH_WORK}; then
+        echo "Work path not found. Work:'${HS_PATH_WORK}'"
+        return -1
+    fi
+
+    if ! test -d ${HS_PATH_WORK}
+    then
+        mkdir -p ${HS_PATH_WORK}
+    fi
+
+    if ! test -f ${HS_PATH_WORK}/work.sh
+    then
+        cp ${templ_work} ${HS_PATH_WORK}/work.sh
+    fi
+
+    if ! test -f ${HS_PATH_WORK}/hslwork.sh
+    then
+        echo "# HSL WORK Script." > ${HS_PATH_WORK}/hslwork.sh
+    fi
+    echo "Work Setup finished."
+}
 function setup_shell_lite()
 {
     local rc_script=''
@@ -254,6 +278,9 @@ function setup()
     while [ "$#" != "0" ]
     do
         case $1 in
+            -w|--work)
+                setup_work
+                ;;
             -t|--tmux)
                 setup_tmux
                 ;;
@@ -268,6 +295,7 @@ function setup()
                 ;;
             -s|--setup)
                 setup_shell
+                setup_work
                 setup_config
                 setup_inputrc
                 setup_usr
