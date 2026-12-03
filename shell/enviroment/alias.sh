@@ -48,7 +48,6 @@ alias f='ffind '
 alias g='grep '
 alias s='sgrep '
 alias rp='printf "Realplath: " && realpath $@'
-alias ash=adb shell -t "stty rows $(tput lines) cols $(tput cols); exec bash -l"
 
 ## Binary alias
 # Don't use this line, now we auto detect it.

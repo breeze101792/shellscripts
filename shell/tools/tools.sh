@@ -655,6 +655,11 @@ function xsh()
         ssh-keygen -f "${HOME}/.ssh/known_hosts" -R "${var_host}"
     fi
 }
+function adbsh()
+{
+    echo "Start adb shell with rows $(tput lines): cols $(tput cols)"
+    adb shell -t "stty rows $(tput lines) cols $(tput cols); exec bash -l";
+}
 function rln()
 {
     local var_args=('')
