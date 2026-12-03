@@ -3183,6 +3183,9 @@ function proot()
             -r|--repo)
                 var_action='repo'
                 ;;
+            -w|--west)
+                var_action='west'
+                ;;
             -g|--git)
                 var_action='git'
                 ;;
@@ -3202,6 +3205,7 @@ function proot()
                 cli_helper -d "proot [Options] [Value]"
                 cli_helper -t "Options"
                 cli_helper -o "-r|--repo" -d "Goto dir with .repo located"
+                cli_helper -o "-w|--west" -d "Goto dir with .west located"
                 cli_helper -o "-g|--git" -d "Goto dir with .git located"
                 cli_helper -o "-o|--out" -d "Goto dir outside project"
                 cli_helper -o "-h|--help" -d "Print help function "
@@ -3220,6 +3224,10 @@ function proot()
     then
         # echo "flag_repo: ${flag_repo}"
         target_path=$(froot -f -m .repo)
+    elif [ "${var_action}" = "west" ]
+    then
+        # echo "flag_repo: ${flag_repo}"
+        target_path=$(froot -f -m .west)
     elif [ "${var_action}" = "git" ]
     then
         # echo "flag_git: ${flag_git}"
